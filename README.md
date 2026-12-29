@@ -5,12 +5,12 @@
 ## 方案
 - **DNS（加密且免引导）**：使用阿里 IP 直连 **DoH + DoQ** 并发查询（`https://223.5.5.5/dns-query` + `quic://223.5.5.5:853`），采用先返回的有效结果；直接使用 IP 形式避免先经明文 UDP 解析 DoH 域名。Host 留空，不配置普通 DNS。
 - **纯 IPv4 对齐**：`ip-mode = v4-only` 搭配 `ipv6-vif = off`，适配无 IPv6 的代理节点，消除 App 请求纯 IPv6 域名导致的空响应与回退延迟。
-- **苹果防卡顿与轻量探针**：增加 `real-ip = *.apple.com,*.icloud.com` 避免苹果系统服务/iCloud 缓存 Fake IP 后切网超时；`internet-test-url` 使用轻量 204 接口。
+- **苹果防卡顿与纯 IP 直连**：增加 `real-ip = *.apple.com,*.icloud.com` 避免苹果系统服务/iCloud 缓存 Fake IP 后切网超时，并补上 `IP-CIDR,17.0.0.0/8,国内直连,no-resolve` 防止苹果纯 IP（APNs/iCloud 等）落入 `FINAL` 误走代理；`internet-test-url` 使用轻量 204 接口。
 - **日更规则源（6 份精简订阅）**：核心域名规则统一从 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)（`meta` 分支 `geo/geosite/classical/*.list`，每日自动同步社区上游）订阅，并与 `geoip-url` 同源；Telegram 规则使用 [Repcz/Tool](https://github.com/Repcz/Tool) 原生 Loon 二合一规则（含域名与 `no-resolve` IP 段）。
   - **代理**：GitHub、Google（已含 YouTube）、Telegram（`TG`）分配到 `全球代理`，其余未命中流量由 `FINAL` 走 `漏网之鱼`（仅 `全球代理`）。
   - **直连**：Apple（已含 iCloud）、Microsoft、国内域名（`geolocation-cn.list`）、本地 `.cn` / 局域网段 / `GEOIP,CN` 分配到 `国内直连`（`DIRECT`）。已移除冗余的 1.9 万条 `ChinaIPs.list`，总规则数精简至约 1.2 万条。
 - **策略组**：共三个（`国内直连`、`全球代理`、`漏网之鱼`）。`全球代理` 为 `select` 手动选节点（更省电，避免单节点后台定时测速报错），不设 `DIRECT` 回退。
-- **安全与精简**：局域网代理访问默认关闭，局域网地址按规则直连；脚本、远程脚本、插件、MITM 不配置，不复制第三方证书。
+- **安全与精简**：局域网代理访问默认关闭，通过 `skip-proxy` 与 `bypass-tun` 在路由层直接绕过局域网、CGNAT/Tailscale 与组播流量（同时保留本地规则双保险）；脚本、远程脚本、插件、MITM 不配置，不复制第三方证书。
 
 ## 使用前
 1. 在设备本地添加自建节点或订阅。名称过滤器 `全部节点` 自动纳入匹配节点并在 `全球代理` 组中手动选择；不要添加不可信订阅，名称过滤不保证排除全部通知/回国节点。无可用节点时没有 `DIRECT` 备用。
